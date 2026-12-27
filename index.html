@@ -352,9 +352,11 @@ function move(dt){
   const len=Math.hypot(f,side);
   if(len){
     f/=len;side/=len;
-    const speed=(keys.ShiftLeft||keys.ShiftRight||running)?3.5:1.5;
-    const dx=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*side)*speed*dt;
-    const dz=(-Math.cos(player.yaw)*f+Math.sin(player.yaw)*side)*speed*dt;
+    const speed=(keys.ShiftLeft||keys.ShiftRight||running)?5.0:2.5;
+    // Three.js camera forward is local -Z. Keep movement aligned with the
+    // direction the player is facing, while ignoring camera pitch.
+    const dx=(-Math.sin(player.yaw)*f+Math.cos(player.yaw)*side)*speed*dt;
+    const dz=(-Math.cos(player.yaw)*f-Math.sin(player.yaw)*side)*speed*dt;
     const nx=player.x+dx,nz=player.z+dz;
     if(!collides(nx,player.z))player.x=nx;
     if(!collides(player.x,nz))player.z=nz;
