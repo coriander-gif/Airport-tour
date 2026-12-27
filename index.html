@@ -1,455 +1,120 @@
 <!doctype html>
-<html lang="ja"> 
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">  
-<title>AIRPORT EXPLORER</title> 
-<style> 
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,"Noto Sans JP",sans-serif;color:#fff}
-#game{position:fixed;inset:0}canvas{display:block}
-.panel{background:rgba(10,20,30,.78);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);border-radius:12px}
-#hud{position:fixed;left:16px;top:14px;padding:10px 14px;min-width:190px;font-size:13px;line-height:1.6;pointer-events:none}
-#hud b{font-size:15px}#topright{position:fixed;right:14px;top:14px;display:flex;gap:7px;align-items:flex-start}
-button,select,input{font:inherit}button{color:white;background:rgba(24,43,59,.94);border:1px solid #8295a5;border-radius:8px;padding:9px 13px;cursor:pointer}button:hover{background:#31516a}button:disabled{opacity:.35;cursor:default}
-#timePanel{padding:7px;display:flex;gap:4px}#timePanel button{padding:7px 10px;font-size:12px}
-#guide{position:fixed;left:16px;bottom:14px;padding:9px 12px;font-size:12px;color:#dce7ee;line-height:1.55;pointer-events:none}
-#nearby{position:fixed;bottom:13%;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:.04em;text-shadow:0 2px 6px #000;pointer-events:none}
-#actions{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px}
-#touch{display:none;position:fixed;inset:0;pointer-events:none}
-#pad{position:absolute;right:20px;bottom:22px;width:156px;height:136px;pointer-events:auto}
-.move{position:absolute;width:48px;height:48px;padding:0;border-radius:12px;background:rgba(20,35,48,.66);font-size:20px;touch-action:none;user-select:none}
-#up{left:54px;top:0}#down{left:54px;bottom:0}#left{left:0;top:44px}#right{right:0;top:44px}
-#run{position:absolute;right:180px;bottom:34px;width:68px;height:54px;font-size:12px;pointer-events:auto;touch-action:none}
-#mapModal,#settingsModal,#title,#confirm{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,9,15,.72);backdrop-filter:blur(8px)}
-.modal{width:min(680px,92vw);max-height:88vh;overflow:auto;padding:22px}
-.modal h2{margin:0 0 16px;font-size:22px}.row{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:13px 0}.row label{color:#d4e0e8;font-size:14px}
-#mapCanvas{width:100%;height:auto;background:#dbe4e8;border-radius:8px}
-#title{display:flex;background:rgba(3,10,17,.28);backdrop-filter:none}
-#titleCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,86vw);text-align:center;padding:30px;background:rgba(8,19,29,.78);border:1px solid rgba(255,255,255,.25);border-radius:16px;backdrop-filter:blur(9px)}
-#title h1{font-size:30px;letter-spacing:.14em;margin:0 0 5px}#title .sub{font-size:11px;letter-spacing:.3em;color:#c2d3df;margin-bottom:25px}
-#title button{display:block;width:100%;margin:9px 0;padding:13px;letter-spacing:.12em}
-#confirm .modal{max-width:420px;text-align:center}
-#settingsModal input[type=range]{width:180px}
-#settingsModal select{min-width:150px;padding:7px;background:#172b3a;color:white;border:1px solid #8195a5;border-radius:6px}
-#mapModal .legend{color:#233746;font-size:12px;margin-top:8px}
-@media(max-width:700px){#hud{left:8px;top:8px;min-width:150px;padding:7px 10px;font-size:11px}#topright{right:8px;top:8px;flex-direction:column;align-items:flex-end}#guide{display:none}#touch{display:block}#actions{bottom:170px}#nearby{bottom:155px}#title h1{font-size:25px}}
-</style>
-</head>
-<body>
-<div id="game"></div>
-<div id="hud" class="panel"><b>AIRPORT EXPLORER</b><div id="location">第1ターミナル / 1F / メインアトリウム</div></div>
-<div id="topright"><div id="timePanel" class="panel"><button data-time="day">昼</button><button data-time="evening">夕</button><button data-time="night">夜</button></div><button id="mapBtn">全体マップ</button><button id="settingsBtn">設定</button></div>
-<div id="guide" class="panel">WASD / 矢印：移動　｜　Shift：走行<br>マウス：視点移動　｜　E：エレベーター<br>Esc：ポインター解除</div>
-<div id="nearby"></div>
-<div id="actions"><button id="saveExit">セーブしてタイトルに戻る</button></div>
-<div id="touch"><div id="pad"><button class="move" id="up">▲</button><button class="move" id="down">▼</button><button class="move" id="left">◀</button><button class="move" id="right">▶</button></div><button id="run">走行</button><button id="interact" style="position:absolute;right:180px;bottom:98px;width:68px;height:46px;font-size:12px;pointer-events:auto;touch-action:none">利用</button></div>
-<div id="title"><div id="titleCard"><h1>AIRPORT</h1><div class="sub">EXPLORER</div><button id="newGame">NEW GAME</button><button id="continue">CONTINUE</button><button id="titleSettings">SETTINGS</button></div></div>
-<div id="confirm"><div class="modal panel"><h2>新しいゲームを開始しますか？</h2><p>現在のセーブデータを上書きして新しく開始しますか？</p><div style="display:flex;justify-content:center;gap:12px;margin-top:20px"><button id="yesNew">YES</button><button id="noNew">NO</button></div></div></div>
-<div id="settingsModal"><div class="modal panel"><h2>設定</h2>
-<div class="row"><label>マスター音量</label><input id="volume" type="range" min="0" max="100" value="0"></div>
-<div class="row"><label>マウス感度</label><input id="sensitivity" type="range" min="2" max="15" value="7"></div>
-<div class="row"><label>画面品質</label><select id="quality"><option>Low</option><option selected>Medium</option><option>High</option></select></div>
-<div class="row"><label>解像度</label><select id="resolution"><option value="auto">自動</option><option value="0.75">75%</option><option value="1">100%</option></select></div>
-<div class="row"><label>視野角（FOV）</label><input id="fov" type="range" min="55" max="100" value="75"></div>
-<div class="row"><label>操作ガイド表示</label><input id="guideToggle" type="checkbox" checked></div>
-<div style="text-align:right;margin-top:18px"><button id="closeSettings">閉じる</button></div></div></div>
-<div id="mapModal"><div class="modal panel"><h2>空港全体マップ</h2><canvas id="mapCanvas" width="900" height="560"></canvas><div class="legend">● 現在地　■ 第1ターミナル　■ 第2ターミナル　■ 連絡通路</div><div style="text-align:right;margin-top:12px"><button id="closeMap">閉じる</button></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>星見空港を歩く</title>
+<meta name="claude:search" content="架空の「星見空港」ターミナルを一人称で歩き回れる3D空間。チェックイン、保安検査、売店、搭乗口、駐機場の飛行機を見て回れる。">
+<style>
+:root{--bg:#14324a;--ink:#fff;--sign:#ffd23f}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+#top{position:fixed;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:#14324add;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;border:0;border-radius:4px;padding:7px 10px;background:var(--sign);color:#14324a;cursor:pointer;touch-action:none;user-select:none}
+#pad{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(3,52px);gap:5px}
+#pad button{height:48px}
+#help{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:45%;text-shadow:0 1px 3px #000}
+</style></head><body>
+<div id="top"><b>星見空港</b></div>
+<div id="help">ドラッグで見回す。移動はWASD・矢印キーか右下のボタン。</div>
+<div id="pad"><span></span><button data-k="w">前</button><span></span><button data-k="a">左</button><button data-k="s">後</button><button data-k="d">右</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(()=>{'use strict';
-const el=id=>document.getElementById(id), SAVE='airport_explorer_save_v1', SET='airport_explorer_settings_v1';
-let scene,camera,renderer,player={x:0,y:1.7,z:0,yaw:0,pitch:0},started=false,dayMode='day',keys={},touchMove={},running=false,nearName='',lastTime=0,settings={volume:0,sensitivity:7,fov:75,quality:'Medium',resolution:'auto',guide:true};
-const colliders=[],zones=[],stairs=[],labels=[],elevators=[];
-let elevatorRide=null, elevatorPrompt=false;
-const mats={};
-function mat(c,rough=.8,metal=0,em=0){let k=[c,rough,metal,em].join('_');return mats[k]||(mats[k]=new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,emissive:em?c:0,emissiveIntensity:em||0}));}
-function box(parent,x,y,z,w,h,d,m,collide=false){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);if(collide){const py=parent.position?.y||0;colliders.push({x,z,w,d,minY:y+py,maxY:y+h+py});}return o;}
-function plane(parent,x,y,z,w,d,m){let o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;parent.add(o);return o;}
-function cyl(parent,x,y,z,r1,r2,h,m){let o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,16),m);o.position.set(x,y+h/2,z);o.castShadow=true;parent.add(o);return o;}
-function wall(parent,x,y,z,w,h,d,m){return box(parent,x,y,z,w,h,d,m,true)}
-function addZone(x,z,r,name,terminal,floor){zones.push({x,z,r,name,terminal,floor});}
-function sign(parent,x,y,z,text,w=4){let c=document.createElement('canvas');c.width=512;c.height=128;let ctx=c.getContext('2d');ctx.fillStyle='#102b40';ctx.fillRect(0,0,512,128);ctx.fillStyle='#fff';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillText(text,256,79);let tex=new THREE.CanvasTexture(c);const geo=new THREE.PlaneGeometry(w,w*.25);const front=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tex}));front.position.set(x,y,z);parent.add(front);const back=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tex}));back.rotation.y=Math.PI;back.position.set(x,y,z-.015);parent.add(back);return front;}
-function glass(parent,x,y,z,w,h,axis='z'){let o=box(parent,x,y,z,w,h,.12,new THREE.MeshPhysicalMaterial({color:0x9bc7d9,transparent:true,opacity:.22,roughness:.12,metalness:.1,side:THREE.DoubleSide}));if(axis==='x'){o.geometry.dispose();o.geometry=new THREE.BoxGeometry(.12,h,w);}return o;}
-function bench(parent,x,z,wood=false){let m=wood?mat(0x79563b):mat(0x536878,.45,.4);box(parent,x,.48,z,2.2,.12,.65,m,true);for(let dx of [-.85,.85]){box(parent,x+dx,.05,z,.12,.48,.12,mat(0x414b52),true);box(parent,x+dx,.65,z-.24,.12,.45,.12,m,true);}}
-function plant(parent,x,z){cyl(parent,x,.05,z,.28,.32,.55,mat(0x6b5039));colliders.push({x,z,w:.62,d:.62,minY:0,maxY:.65});let crown=new THREE.Mesh(new THREE.SphereGeometry(.75,12,10),mat(0x3e765c));crown.position.set(x,1.35,z);parent.add(crown);}
-function escalator(parent,x,z,up=true){let base=box(parent,x,.05,z,2.3,.3,7,mat(0x6b747a),true);let ramp=box(parent,x,up?1.0:.1,z,1.8,.16,6.6,mat(0x343e45));ramp.rotation.x=up?-.22:.22;for(let s of [-1,1]){let rail=box(parent,x+s*1.05,.8,z, .12,1.2,7,mat(0x9daeb6,.25,.6));}return base;}
-
-function stairConnector(parent,x,cz){
-  // 14 individually modelled treads: ground floor at z=-7, gallery at z=-17.
-  const steps=14, rise=5.2/steps, tread=10/steps;
-  for(let i=0;i<steps;i++){
-    const y=i*rise, z=cz+3.0-i*tread;
-    box(parent,x,y,z,2.8,rise, tread+.05,mat(0xb8c2c7));
-    box(parent,x-1.55,y+.55,z,.12,1.1,tread+.05,mat(0x9baab1),true);
-    box(parent,x+1.55,y+.55,z,.12,1.1,tread+.05,mat(0x9baab1),true);
-  }
-  box(parent,x,5.05,cz-7.25,3.5,.18,2.2,mat(0x9caab0));
-  box(parent,x,0.05,cz+3.2,3.5,.18,2.2,mat(0x9caab0));
-  stairs.push({x,z0:cz-7,z1:cz+3,kind:'stairs'});
-}
-function escalatorConnector(parent,x,cz,direction=1){
-  // Visible individual metal treads on an inclined escalator, with glazed
-  // side balustrades and continuous handrails.
-  const steps=16, rise=5.2/steps, tread=10/steps;
-  const steel=mat(0x303b42,.38,.55), nosing=mat(0xb8c4c9,.28,.65);
-  for(let i=0;i<steps;i++){
-    const y=i*rise, z=cz+3-i*tread;
-    box(parent,x,y,z,2.12,.14,tread*.88,steel);
-    box(parent,x,y+.14,z-tread*.34,2.12,.035,.045,nosing);
-  }
-  for(const side of [-1,1]){
-    const panel=box(parent,x+side*1.22,2.85,cz-2,.12,1.05,10.7,
-      new THREE.MeshPhysicalMaterial({color:0x9fc2cf,transparent:true,opacity:.34,roughness:.18,metalness:.25,side:THREE.DoubleSide}),true);
-    panel.rotation.x=.48;
-    const rail=box(parent,x+side*1.22,3.43,cz-2,.16,.12,10.9,mat(0x687b84,.22,.7));
-    rail.rotation.x=.48;
-    box(parent,x+side*.78,2.7,cz-2,.055,.055,10.35,nosing).rotation.x=.48;
-  }
-  stairs.push({x,z0:cz-7,z1:cz+3,kind:'escalator',direction});
-}
-function elevatorShaft(parent,x,z){
-  const metal=mat(0x788991,.35,.55), dark=mat(0x273943,.35,.25), glassM=new THREE.MeshPhysicalMaterial({color:0x9dc4d4,transparent:true,opacity:.22,roughness:.12});
-  // Shaft walls leave the south-facing entrance open.
-  box(parent,x-2,0,z, .18,5.35,4.2,metal,true);
-  box(parent,x+2,0,z, .18,5.35,4.2,metal,true);
-  box(parent,x,0,z+2,4.1,5.35,.18,metal,true);
-  box(parent,x,.02,z,3.7,.12,3.7,dark);
-  const cabin=new THREE.Group();parent.add(cabin);
-  box(cabin,x,.12,z,3.45,.16,3.45,mat(0xbac4c8),true);
-  box(cabin,x-1.65,.2,z, .12,2.65,3.35,metal);
-  box(cabin,x+1.65,.2,z, .12,2.65,3.35,metal);
-  box(cabin,x,.2,z+1.65,3.35,2.65,.12,metal);
-  box(cabin,x-0.83,.2,z-1.65,1.68,2.65,.12,glassM);
-  box(cabin,x+0.83,.2,z-1.65,1.68,2.65,.12,glassM);
-  const doorL=box(cabin,x-.43,.2,z-1.72,.82,2.55,.08,metal);
-  const doorR=box(cabin,x+.43,.2,z-1.72,.82,2.55,.08,metal);
-  // Call panel outside the entrance.
-  box(parent,x+2.35,1.1,z-1.7,.16,1.2,.12,mat(0x263d4b),true);
-  sign(parent,x+2.45,2.0,z-1.72,'LIFT',1.0);
-  elevators.push({x,z,cabin,doorL,doorR,floor:0,target:0,progress:1});
-}
-
-function makeTerminal(parent,cx,cz,style=0){
- const warm=style===1, floor=mat(warm?0x9b8b78:0xcbd2d5,.55), wallM=mat(warm?0x6c6257:0xe4e9eb), ceiling=mat(warm?0x5a5149:0xd8e0e4), accent=mat(warm?0x8d6949:0x5d91a9,.4,.2), wood=mat(0x9a704c);
- // footprint 92 x 66; ground floor
- plane(parent,cx,.0,cz,92,66,floor);
- // Large-format floor inlays create scale and orientation cues.
- for(let gx=-4;gx<=4;gx++){box(parent,cx+gx*9,.012,cz, .035,.018,64,mat(warm?0x725e4c:0xaab8bf));}
- for(let gz=-3;gz<=3;gz++){box(parent,cx,.013,cz+gz*9,90,.018,.035,mat(warm?0x725e4c:0xaab8bf));}
- // outer walls with large window bands
- if(style===0){
-   wall(parent,cx-46,0,cz,1,12,66,wallM);
-   // Transfer opening on Terminal 1's east side.
-   wall(parent,cx+46,0,cz-23.5,1,12,19,wallM);wall(parent,cx+46,0,cz+23.5,1,12,19,wallM);
- }else{
-   // Matching transfer opening on Terminal 2's west side.
-   wall(parent,cx-46,0,cz-23.5,1,12,19,wallM);wall(parent,cx-46,0,cz+23.5,1,12,19,wallM);
-   wall(parent,cx+46,0,cz,1,12,66,wallM);
- }
- // Gate-side facade includes four real openings aligned with the passenger boarding bridges.
- const gateXs=[cx-33,cx-11,cx+11,cx+33], openingHalf=2.8;
- let cursor=cx-46;
- for(const gx of gateXs){
-   const left=gx-openingHalf;
-   if(left>cursor)wall(parent,(cursor+left)/2,0,cz-33,left-cursor,12,1,wallM);
-   cursor=gx+openingHalf;
- }
- if(cursor<cx+46)wall(parent,(cursor+cx+46)/2,0,cz-33,cx+46-cursor,12,1,wallM);
- wall(parent,cx,0,cz+33,92,12,1,wallM);
- // upper roof rim and ceiling over side wings, atrium remains open
- box(parent,cx-23,10.5,cz,46,1,66,ceiling);box(parent,cx+23,10.5,cz,46,1,66,ceiling);
- // floor 2 galleries surrounding central void
- plane(parent,cx,5.2,cz-24,92,18,floor);plane(parent,cx,5.2,cz+24,92,18,floor);
- plane(parent,cx-34,5.2,cz,24,30,floor);plane(parent,cx+34,5.2,cz,24,30,floor);
- // gallery guardrails
- for(let z of [cz-14,cz+14]){box(parent,cx,5.25,z,45,.18,.18,mat(0x82949d),true);}
- for(let x of [cx-22,cx+22]){box(parent,x,5.25,cz, .18,.18,29,mat(0x82949d),true);}
- // columns
- for(let x of [cx-39,cx-25,cx-11,cx+11,cx+25,cx+39])for(let z of [cz-27,cz+27]){cyl(parent,x,.1,z,.65,.85,10.5,mat(warm?0x92785f:0xaebbc1,.35,.35));}
- // atrium glass skylight ribs and clerestory
- for(let x=cx-18;x<=cx+18;x+=6){box(parent,x,11.1,cz, .18,.3,66,mat(warm?0x9b8063:0x9fb7c2,.3,.55));}
- for(let z=cz-31;z<=cz+31;z+=8){box(parent,cx,11.1,z,40,.18,.18,mat(0x9fb7c2,.3,.55));}
- // exterior window walls, mullions
- for(let z of [cz-32.3,cz+32.3]){for(let x=cx-43;x<=cx+43;x+=8)box(parent,x,1.2,z,.16,8.8,.18,mat(0x8ca5b2,.3,.5));}
- for(let x of [cx-45.3,cx+45.3]){for(let z=cz-29;z<=cz+29;z+=8)box(parent,x,1.2,z,.18,8.8,.16,mat(0x8ca5b2,.3,.5));}
- // upper floor access stairs and elevators
- stairConnector(parent,cx-28,cz-12);
- escalatorConnector(parent,cx+28,cz-12,1);
- elevatorShaft(parent,cx+34,cz+8);
- sign(parent,cx,8,cz-13,warm?'TERMINAL 2  •  DEPARTURES':'TERMINAL 1  •  DEPARTURES',9);
- // check-in counters
- for(let i=0;i<7;i++){let x=cx-30+i*10;box(parent,x,.9,cz-22,5,1.8,1.3,accent);box(parent,x,2.0,cz-22.1,2.6,.45,.08,mat(0x172a38));}
- // atrium furniture / plants
- for(let i=0;i<5;i++){bench(parent,cx-15+i*7,cz+7,warm);plant(parent,cx-38+i*19,cz+2);}
- // Upper gallery furniture is physically placed on the raised floor.
- const upperDeck=new THREE.Group();upperDeck.position.y=5.2;parent.add(upperDeck);
- for(let i=0;i<5;i++){bench(upperDeck,cx-34+i*17,cz-24,warm);}
- for(let i=0;i<7;i++){
-   let lx=cx-39+i*13;
-   box(parent,lx,8.7,cz-24,2.4,.12,.35,mat(warm?0xffd7a0:0xf4f8ff,.25,.1,.25));
-   sign(parent,lx,6.9,cz-15,warm?'LOUNGE & SHOPS':'GATES & OBSERVATION',2.6);
- }
- // shops along north/south concourse, actual open interiors
- const shopTypes=warm?['CAFE','RESTAURANT','SOUVENIR','LOUNGE']:['DUTY FREE','CONVENIENCE','FASHION','FAST FOOD'];
- for(let i=0;i<4;i++){
-  let sx=cx-34+i*22, sz=cz+29;
-  // shop bay rear and side partitions, open frontage facing inward
-  wall(parent,sx,0,sz+3.5,17,4.5,.35,warm?wood:wallM);
-  wall(parent,sx-8.4,0,sz, .35,4.5,7,wallM);wall(parent,sx+8.4,0,sz,.35,4.5,7,wallM);
-  box(parent,sx,4.35,sz,17,.25,7,ceiling);
-  sign(parent,sx,3.6,sz-3.45,shopTypes[i],4.5);
-  // shelving / counter / tables
-  for(let j=0;j<3;j++){box(parent,sx-5+j*5,.0,sz+2,1.2,1.6,.65,accent,true);for(let k=0;k<2;k++)box(parent,sx-5+j*5,.55+k*.42,sz+1.62,1,.12,.12,mat(0xe1d5bd));}
-  box(parent,sx,1,sz+3,5,1.1,.8,wood,true);
-  if(shopTypes[i].includes('CAFE')||shopTypes[i].includes('RESTAURANT')||shopTypes[i].includes('FAST'))for(let j=0;j<2;j++){cyl(parent,sx-3+j*6,.8,sz-1,.65,.65,.12,mat(0xf0e8dc));bench(parent,sx-3+j*6,sz-2,warm);}
-  addZone(sx,sz-1,5,shopTypes[i],warm?'第2ターミナル':'第1ターミナル',1);
- }
- // gate concourse east and west wings; gate lounges + windows
- for(let i=0;i<4;i++){
-  let gx=cx-33+i*22,gz=cz-29;
-  box(parent,gx,.9,gz,13,1.8,2.2,accent);sign(parent,gx,3.1,gz-1.2,'GATE '+(style? '2':'1')+'0'+(i+1),3);
-  for(let j=0;j<3;j++)bench(parent,gx-3+j*3,gz+5,warm);
-  // glass apron view and aircraft silhouettes outside
-  addZone(gx,gz+2,6,'GATE '+(style?'2':'1')+'0'+(i+1),warm?'第2ターミナル':'第1ターミナル',1);
-  // jet bridge extending outward
-  let bx=gx,bz=cz-45;
-  box(parent,bx,2.1,bz,5,3,26,mat(0xabb8bf),true);box(parent,bx,3.8,bz,5,.15,26,mat(0x7d8b92));
-  for(let side of [-1,1])box(parent,bx+side*2.55,2.1,bz,.12,2.7,26,mat(0x7c929e),true);
-  box(parent,bx,1.0,bz-14,5,2,1,mat(0x73828a),true);
-  // aircraft parked on apron
-  makeAircraft(parent,bx,bz-23,style,i);
- }
- // arrival hall & observation terrace
- sign(parent,cx,4,cz+12,'ARRIVALS  •  BAGGAGE CLAIM',6);
- // arrival baggage belts
- for(let i=0;i<3;i++){box(parent,cx-25+i*25,.65,cz+17,12,1.1,2,mat(0x333e44));box(parent,cx-25+i*25,1.25,cz+17,11,.1,1.7,mat(0x747f84));}
- // observation deck on upper south gallery
- glass(parent,cx,6.2,cz+31,80,8,'z');for(let i=0;i<4;i++)bench(upperDeck,cx-30+i*20,cz+22,warm);
- addZone(cx,cz+23,10,'展望デッキ',warm?'第2ターミナル':'第1ターミナル',2);
- // location zones
- addZone(cx,cz,16,'メインアトリウム',warm?'第2ターミナル':'第1ターミナル',1);
- addZone(cx,cz-21,12,'出発ロビー',warm?'第2ターミナル':'第1ターミナル',1);
- addZone(cx,cz+20,12,'到着ロビー',warm?'第2ターミナル':'第1ターミナル',1);
- addZone(cx-34,cz,9,'上階コンコース',warm?'第2ターミナル':'第1ターミナル',2);
- addZone(cx+34,cz,9,'上階コンコース',warm?'第2ターミナル':'第1ターミナル',2);
- addZone(cx,cz-24,10,'上階ギャラリー',warm?'第2ターミナル':'第1ターミナル',2);
-}
-function makeAircraft(parent,x,z,style,index){
- let body=mat(index%2?0xe7e9e8:0xf3f4f2,.38,.25),wing=mat(index%2?0x334b65:0x244b70,.45,.25),dark=mat(0x252e35,.45,.3),glassM=mat(0x182b3a,.2,.4);
- // fuselage long axis z
- let fus=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,17,20),body);fus.rotation.x=Math.PI/2;fus.position.set(x,2.7,z);parent.add(fus);
- let nose=new THREE.Mesh(new THREE.SphereGeometry(1.23,16,12),body);nose.scale.set(1,1,1.25);nose.position.set(x,2.7,z-8);parent.add(nose);
- box(parent,x,2.45,z,23,.18,3.2,wing);
- box(parent,x,2.65,z+7,7,.15,2,wing);box(parent,x,3.1,z+8,1,.5,.5,body);
- for(let s of [-1,1]){let eng=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,2.4,14),dark);eng.rotation.x=Math.PI/2;eng.position.set(x+s*5,1.7,z-1);parent.add(eng);cyl(parent,x+s*.75,.35,z+2,.13,.13,.7,dark);}
- for(let i=0;i<16;i++){let win=new THREE.Mesh(new THREE.SphereGeometry(.09,6,5),glassM);win.scale.set(1,.5,1);win.position.set(x-.9,3.35,z-6+i*.8);parent.add(win);win.position.x=x+.9;}
- // landing gear wheels
- for(let s of [-1,1]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.18,10),dark);w.rotation.z=Math.PI/2;w.position.set(x+s*.7,.45,z+3);parent.add(w);}
-}
-function makeAirport(){
- scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc6df);scene.fog=new THREE.Fog(0x9fc6df,180,520);
- const hemi=new THREE.HemisphereLight(0xeaf5ff,0x7a8790,1.25);scene.add(hemi);
- const sun=new THREE.DirectionalLight(0xfff1d7,1.5);sun.position.set(-80,140,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
- // airport apron and runway visible through windows
- plane(scene,0,-.25,-160,420,260,mat(0x555e62));plane(scene,0,-.2,-100,320,18,mat(0x3b4246));
- for(let i=-145;i<=145;i+=12)box(scene,i,-.15,-100,.25,.02,1.4,mat(0xe9e4d1));
- plane(scene,0,-.22,-220,440,2,mat(0xe8e4d4));
- // terminal locations and inter-terminal bridge
- makeTerminal(scene,-65,0,0);makeTerminal(scene,65,0,1);
- // link corridor: match the 28m-wide terminal wall openings exactly.
- // Continuous floor, glazed side walls and a full-width roof prevent exposed gaps.
- plane(scene,0,.02,0,38,28,mat(0xd2d9da));
- box(scene,0,5.05,0,38,.22,28,mat(0xb9c5c9));
- for(let x=-18;x<=18;x+=6){
-   for(const side of [-1,1]){
-     box(scene,x,2.5,side*13.92,.16,5,.16,mat(0x8298a2),true);
-     box(scene,x,5.18,side*13.92,.22,.16,.22,mat(0x8298a2));
-   }
- }
- for(let side of [-1,1]){
-   glass(scene,0,2.5,side*14,38,5,'z');
-   colliders.push({x:0,z:side*14,w:38,d:.12,minY:0,maxY:5});
-   box(scene,0,.16,side*13.72,38,.22,.32,mat(0x71858f));
- }
- // Roof beams and ceiling lights give the passage a readable architectural scale.
- for(let x=-18;x<=18;x+=6){
-   box(scene,x,4.88,0,.18,.18,27.6,mat(0x8da1aa,.35,.45));
-   box(scene,x,4.78,0,2.2,.08,1.0,mat(0xf4f7f8,.25,.1,.55));
- }
- sign(scene,0,4.1,0,'TERMINAL TRANSFER',5);
- addZone(0,0,15,'ターミナル間連絡通路','連絡通路',1);
- // outdoor aircraft taxiway detail
- for(let x of [-120,-65,0,65,120]){box(scene,x,.01,-75,1,.02,35,mat(0xe4dfce));}
- // terminal labels on apron
- // exterior roof architectural fascia
- for(let cx of [-65,65]){box(scene,cx,12,0,94,.8,68,mat(0x697c87,.3,.55));}
-}
-function init(){
- const host=el('game');renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;host.appendChild(renderer.domElement);
- camera=new THREE.PerspectiveCamera(settings.fov,innerWidth/innerHeight,.1,800);camera.rotation.order='YXZ';scene=new THREE.Scene();makeAirport();camera.position.set(player.x,player.y,player.z);
- renderer.domElement.addEventListener('click',()=>{if(started&&!isTouch())renderer.domElement.requestPointerLock?.();});
- document.addEventListener('pointerlockchange',()=>{});
- document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started){player.yaw-=e.movementX*settings.sensitivity*.0008;player.pitch-=e.movementY*settings.sensitivity*.0008;player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch));}});
- document.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyE'&&started)useElevator();});
- document.addEventListener('keyup',e=>keys[e.code]=false);
- setupTouch();window.addEventListener('resize',resize);applySettings();animate();
-}
-function isTouch(){return matchMedia('(pointer:coarse)').matches;}
-function setupTouch(){
- const ids={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD'};
- Object.entries(ids).forEach(([id,key])=>{let b=el(id);b.addEventListener('pointerdown',e=>{e.preventDefault();touchMove[key]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>touchMove[key]=false));});
- el('run').addEventListener('pointerdown',e=>{e.preventDefault();running=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>el('run').addEventListener(ev,()=>running=false));
- el('interact').addEventListener('pointerdown',e=>{e.preventDefault();useElevator();});
- let look=null;renderer.domElement.addEventListener('pointerdown',e=>{if(isTouch()&&started&&e.clientX<innerWidth-190&&e.clientY<innerHeight-145){look={x:e.clientX,y:e.clientY};}});renderer.domElement.addEventListener('pointermove',e=>{if(look){player.yaw-=(e.clientX-look.x)*.006;player.pitch-=(e.clientY-look.y)*.006;player.pitch=Math.max(-1.4,Math.min(1.4,player.pitch));look={x:e.clientX,y:e.clientY};}});['pointerup','pointercancel'].forEach(ev=>renderer.domElement.addEventListener(ev,()=>look=null));
-}
-function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio*(settings.resolution==='auto'?1:Number(settings.resolution)),settings.quality==='Low'?.85:settings.quality==='High'?2:1.4));}
-function applySettings(){camera.fov=settings.fov;camera.updateProjectionMatrix();el('guide').style.display=settings.guide?'block':'none';renderer.shadowMap.enabled=settings.quality!=='Low';resize();}
-function updateTime(mode){dayMode=mode;let cfg={day:[0x9fc6df,0xfff1d7,1.5,1.25],evening:[0xd58a66,0xffb078,.8,.8],night:[0x101c38,0x9bb8ff,.22,.42]}[mode];scene.background.setHex(cfg[0]);scene.fog.color.setHex(cfg[0]);let lights=scene.children.filter(o=>o.isDirectionalLight||o.isHemisphereLight);lights.forEach(o=>{if(o.isDirectionalLight){o.color.setHex(cfg[1]);o.intensity=cfg[2];}else o.intensity=cfg[3];});}
-
-function floorHeightAt(x,z){
-  // The elevator landing is a real connection between the ground hall and the upper gallery.
-  for(const e of elevators){
-    if(Math.abs(x-e.x)<2.2 && Math.abs(z-(e.z-2.1))<2.3) return player.y>4?5.2:0;
-  }
-  // Terminal 1 and 2 upper galleries are walkable only on their actual raised platforms.
-  for(const cx of [-65,65]){
-    const lx=x-cx, lz=z;
-    // Stair/escalator ramps join the ground hall to the north gallery.
-    for(const c of stairs){
-      if(Math.abs(x-c.x)<1.75 && z>=c.z0 && z<=c.z1){
-        const t=(c.z1-z)/(c.z1-c.z0);
-        return Math.max(0,Math.min(5.2,t*5.2));
-      }
-    }
-    if(player.y>4 && Math.abs(lx)<=46 && ((z>=-33&&z<=-15)||(z>=15&&z<=33))) return 5.2;
-    if(player.y>4 && Math.abs(lx)>=22&&Math.abs(lx)<=46&&z>=-15&&z<=15) return 5.2;
-  }
-  return 0;
-}
-function collides(nx,nz){
-  const r=.34, feet=player.y-1.7;
-  for(const c of colliders){
-    if(feet+1.65<c.minY-.05 || feet>c.maxY+.12) continue;
-    const px=Math.max(c.x-c.w/2-r,Math.min(nx,c.x+c.w/2+r));
-    const pz=Math.max(c.z-c.d/2-r,Math.min(nz,c.z+c.d/2+r));
-    if((nx-px)**2+(nz-pz)**2<r*r) return true;
-  }
-  return false;
-}
-function nearestElevator(){
-  let best=null,dist=Infinity;
-  for(const e of elevators){const d=Math.hypot(player.x-e.x,player.z-(e.z-2.1));if(d<3.0&&d<dist){best=e;dist=d;}}
-  return best;
-}
-function useElevator(){
-  const e=nearestElevator();
-  if(!e||e.progress<1)return;
-  const desired=e.floor===0?1:0;
-  e.target=desired;e.progress=0;e.floor=desired;
-  elevatorRide={e,from:player.y-1.7,to:desired?5.2:0,elapsed:0};
-}
-function updateElevators(dt){
-  for(const e of elevators){
-    if(e.progress<1){
-      e.progress=Math.min(1,e.progress+dt/2.4);
-      const y=e.target?5.2*e.progress:5.2*(1-e.progress);
-      e.cabin.position.y=y;
-      const opening=e.progress>.88?Math.min(1,(e.progress-.88)/.12):0;
-      e.doorL.position.x=e.x-.43-.72*opening;e.doorR.position.x=e.x+.43+.72*opening;
-    }
-  }
-  if(elevatorRide){
-    const r=elevatorRide;r.elapsed+=dt;
-    const t=Math.min(1,r.elapsed/2.4),smooth=t*t*(3-2*t);
-    player.y=1.7+(r.from+(r.to-r.from)*smooth);
-    player.x=r.e.x;player.z=r.e.z-2.1;
-    if(t>=1){player.y=1.7+r.to;elevatorRide=null;}
-  }
-}
-function move(dt){
-  updateElevators(dt);
-  if(elevatorRide)return;
-  let f=(keys.KeyW||keys.ArrowUp||touchMove.KeyW?1:0)-(keys.KeyS||keys.ArrowDown||touchMove.KeyS?1:0);
-  let side=(keys.KeyD||keys.ArrowRight||touchMove.KeyD?1:0)-(keys.KeyA||keys.ArrowLeft||touchMove.KeyA?1:0);
-  const len=Math.hypot(f,side);
-  if(len){
-    f/=len;side/=len;
-    const speed=(keys.ShiftLeft||keys.ShiftRight||running)?7.0:3.5;
-    // Three.js camera forward is local -Z. Keep movement aligned with the
-    // direction the player is facing, while ignoring camera pitch.
-    const dx=(-Math.sin(player.yaw)*f+Math.cos(player.yaw)*side)*speed*dt;
-    const dz=(-Math.cos(player.yaw)*f-Math.sin(player.yaw)*side)*speed*dt;
-    const nx=player.x+dx,nz=player.z+dz;
-    if(!collides(nx,player.z))player.x=nx;
-    if(!collides(player.x,nz))player.z=nz;
-  }
-  player.x=Math.max(-111,Math.min(111,player.x));
-  player.z=Math.max(-60,Math.min(48,player.z));
-  const floor=floorHeightAt(player.x,player.z);
-  player.y=1.7+floor;
-  // Keep the player inside the actual terminal footprint / connector corridor.
-  if(Math.abs(player.x)<19 && Math.abs(player.z)<6) player.y=1.7;
-}
-function getZone(){
-  let best=null,dist=1e9,level=player.y>4?2:1;
-  for(const z of zones){
-    if(z.floor!==level)continue;
-    const d=Math.hypot(player.x-z.x,player.z-z.z);
-    if(d<z.r&&d<dist){best=z;dist=d;}
-  }
-  if(!best && Math.abs(player.x)<20&&Math.abs(player.z)<9)best={name:'ターミナル間連絡通路',terminal:'連絡通路',floor:1};
-  return best;
-}
-function animate(t=0){requestAnimationFrame(animate);let dt=Math.min(.05,(t-lastTime)/1000||0);lastTime=t;if(started)move(dt);camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');let z=getZone();el('nearby').textContent=z?z.name:'';if(z)el('location').textContent=z.terminal+' / '+(player.y>4?'2F':'1F')+' / '+z.name;const lift=nearestElevator();el('interact').style.display=(isTouch()&&lift)?'block':'none';el('nearby').textContent=lift?(isTouch()?'エレベーター：利用ボタン':'エレベーター：Eキーで利用'):(z?z.name:'');renderer.render(scene,camera);}
-
-function drawMap(){
-  const c=el('mapCanvas'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
-  ctx.fillStyle='#e5ecef';ctx.fillRect(0,0,c.width,c.height);
-  const level=player.y>4?2:1;
-  ctx.fillStyle='#243b4a';ctx.font='bold 25px Arial';ctx.fillText('AIRPORT FLOOR PLAN  /  '+level+'F',34,42);
-  const ox=450,oy=300,scale=3.15;
-  const X=x=>ox+x*scale,Z=z=>oy+z*scale;
-  function terminal(cx,name,warm){
-    ctx.fillStyle=warm?'#b69b7e':'#d7e0e5';ctx.strokeStyle='#627783';ctx.lineWidth=4;
-    ctx.fillRect(X(cx-46),Z(-33),92*scale,66*scale);ctx.strokeRect(X(cx-46),Z(-33),92*scale,66*scale);
-    ctx.fillStyle='#314b5b';ctx.font='bold 19px Arial';ctx.fillText(name,X(cx-38),Z(-25));
-    if(level===1){
-      ctx.fillStyle='#b6c5cc';ctx.fillRect(X(cx-21),Z(-15),42*scale,30*scale);
-      ctx.strokeStyle='#8297a1';ctx.strokeRect(X(cx-21),Z(-15),42*scale,30*scale);
-      ctx.fillStyle='#6b7e88';ctx.font='15px Arial';ctx.fillText('ATRIUM',X(cx-15),Z(1));
-      for(let i=0;i<4;i++){ctx.fillStyle='#9c785a';ctx.fillRect(X(cx-40+i*21),Z(23),13*scale,5*scale);}
-      ctx.fillStyle='#617f90';ctx.fillRect(X(cx-42),Z(-31),84*scale,4*scale);
-    }else{
-      ctx.fillStyle='#b9c7cd';ctx.fillRect(X(cx-46),Z(-33),92*scale,18*scale);
-      ctx.fillRect(X(cx-46),Z(15),92*scale,18*scale);
-      ctx.fillRect(X(cx-46),Z(-15),24*scale,30*scale);
-      ctx.fillRect(X(cx+22),Z(-15),24*scale,30*scale);
-      ctx.fillStyle='#fff';ctx.font='14px Arial';ctx.fillText('UPPER GALLERY',X(cx-39),Z(-23));
-      ctx.strokeStyle='#7b929d';ctx.strokeRect(X(cx-21),Z(-15),42*scale,30*scale);
-    }
-    // Stair, escalator and elevator markers.
-    ctx.fillStyle='#486f83';ctx.fillRect(X(cx-30),Z(-16),4*scale,9*scale);
-    ctx.fillStyle='#ad7d48';ctx.fillRect(X(cx+26),Z(-16),4*scale,9*scale);
-    ctx.fillStyle='#6a7b84';ctx.fillRect(X(cx+32),Z(5),4*scale,5*scale);
-    // Gate waiting rooms / airside edge.
-    for(let i=0;i<4;i++){ctx.fillStyle='#6c8da0';ctx.fillRect(X(cx-39+i*22),Z(-31),13*scale,3*scale);}
-  }
-  terminal(-65,'TERMINAL 1',false);terminal(65,'TERMINAL 2',true);
-  ctx.fillStyle='#8ba9b7';ctx.fillRect(X(-19),Z(-14),38*scale,28*scale);ctx.strokeStyle='#486777';ctx.strokeRect(X(-19),Z(-14),38*scale,28*scale);
-  ctx.fillStyle='#203b4b';ctx.font='bold 15px Arial';ctx.fillText('TRANSFER',X(-13),Z(1));
-  ctx.fillStyle='#d64b42';ctx.beginPath();ctx.arc(X(player.x),Z(player.z),10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
-  ctx.fillStyle='#263f4d';ctx.font='bold 16px Arial';ctx.fillText('YOU ARE HERE  •  '+(level===2?'2F':'1F'),34,530);
-}
-function startNew(){player={x:-65,y:1.7,z:0,yaw:0,pitch:0};dayMode='day';started=true;el('title').style.display='none';el('actions').style.display='flex';el('hud').style.display='block';el('topright').style.display='flex';el('touch').style.display=isTouch()?'block':'none';updateTime('day');}
-function loadSave(){try{let d=JSON.parse(localStorage.getItem(SAVE));if(!d||!Number.isFinite(d.x)||!Number.isFinite(d.z))return false;player={x:d.x,y:Number.isFinite(d.y)?d.y:1.7,z:d.z,yaw:Number(d.yaw)||0,pitch:Number(d.pitch)||0};started=true;el('title').style.display='none';el('actions').style.display='flex';el('hud').style.display='block';el('topright').style.display='flex';el('touch').style.display=isTouch()?'block':'none';updateTime(['day','evening','night'].includes(d.time)?d.time:'day');player.y=1.7+floorHeightAt(player.x,player.z);return true;}catch(e){localStorage.removeItem(SAVE);return false;}}
-function titleMode(){started=false;document.exitPointerLock?.();el('title').style.display='flex';el('actions').style.display='none';el('hud').style.display='none';el('topright').style.display='none';el('touch').style.display='none';camera.position.set(-65,1.7,0);camera.rotation.set(0,0,0);updateTime('day');}
-el('newGame').onclick=()=>{if(localStorage.getItem(SAVE))el('confirm').style.display='flex';else startNew();};el('yesNew').onclick=()=>{el('confirm').style.display='none';startNew();};el('noNew').onclick=()=>el('confirm').style.display='none';el('continue').onclick=()=>loadSave();el('continue').disabled=!localStorage.getItem(SAVE);el('titleSettings').onclick=()=>openSettings();el('settingsBtn').onclick=()=>openSettings();
-function openSettings(){el('settingsModal').style.display='flex';el('volume').value=settings.volume??0;el('sensitivity').value=settings.sensitivity;el('fov').value=settings.fov;el('quality').value=settings.quality;el('resolution').value=settings.resolution;el('guideToggle').checked=settings.guide;}
-el('closeSettings').onclick=()=>{settings.volume=+el('volume').value;settings.sensitivity=+el('sensitivity').value;settings.fov=+el('fov').value;settings.quality=el('quality').value;settings.resolution=el('resolution').value;settings.guide=el('guideToggle').checked;localStorage.setItem(SET,JSON.stringify(settings));applySettings();el('settingsModal').style.display='none';};
-el('mapBtn').onclick=()=>{drawMap();el('mapModal').style.display='flex';};el('closeMap').onclick=()=>el('mapModal').style.display='none';
-document.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>updateTime(b.dataset.time));
-el('saveExit').onclick=()=>{localStorage.setItem(SAVE,JSON.stringify({x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,time:dayMode}));el('continue').disabled=false;titleMode();};
-try{let s=JSON.parse(localStorage.getItem(SET));if(s)settings={...settings,...s};}catch(e){}
-init();titleMode();
-})();
-</script>
-</body></html>
+const S=new THREE.Scene();S.background=new THREE.Color(0x9fd0f0);
+const C=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,600);
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);document.body.appendChild(R.domElement);
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+function tex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
+const noise=(base,n)=>(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){g.fillStyle=`rgba(${i%2?255:0},${i%2?255:0},${i%2?255:0},.07)`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}};
+S.add(new THREE.HemisphereLight(0xdcecff,0x7a6e60,.35));
+const sun=new THREE.DirectionalLight(0xfff0d8,1.1);sun.position.set(25,70,-35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0008;Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,far:180});S.add(sun);
+const walls=[],mats={};
+const mat=c=>mats[c]||(mats[c]=new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:.55,metalness:.1}));
+function add(g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);S.add(o);return o}
+function box(w,h,d,c,x,y,z,solid){if(solid)walls.push([x-w/2-.4,x+w/2+.4,z-d/2-.4,z+d/2+.4]);return add(new THREE.BoxGeometry(w,h,d),mat(c),x,y,z)}
+function sign(t,x,y,z,w=8,bg='#14324a',fg='#ffd23f'){const c=document.createElement('canvas');c.width=1024;c.height=160;const g=c.getContext('2d'),sr=THREE.sRGBEncoding;g.fillStyle=bg;g.fillRect(0,0,1024,160);g.fillStyle=fg;g.font='bold 80px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,512,84,990);return add(new THREE.PlaneGeometry(w,w*160/1024),new THREE.MeshBasicMaterial({map:Object.assign(new THREE.CanvasTexture(c),{encoding:sr,anisotropy:8}),side:2,toneMapped:false}),x,y,z)}
+// 地面と床
+const std=o=>new THREE.MeshStandardMaterial(o);
+add(new THREE.BoxGeometry(500,.2,500),std({map:tex(256,256,noise('#777c80',5000),60,60),roughness:.95}),0,-.3,0);
+add(new THREE.BoxGeometry(100,.2,60),std({map:tex(512,512,(g,w,h)=>{noise('#cfc9be',9000)(g,w,h);g.strokeStyle='#958f84';g.lineWidth=3;for(let i=0;i<=512;i+=128){g.strokeRect(i,0,0,h);g.strokeRect(0,i,w,0)}},20,12),roughness:.18,metalness:.15}),0,-.1,0);
+// 外壁とガラス
+box(.5,8,60,0xeeeae2,-50,4,0,1);box(.5,8,60,0xeeeae2,50,4,0,1);
+box(44,8,.5,0xeeeae2,-28,4,30,1);box(44,8,.5,0xeeeae2,28,4,30,1);
+const glass=std({color:0x9fd4ee,transparent:true,opacity:.14,roughness:.03,metalness:.6,depthWrite:false});
+add(new THREE.BoxGeometry(100,8,.2),glass,0,4,-30);walls.push([-51,51,-31,-29.6]);walls.push([-7,7,30,32]);
+for(let x=-50;x<=50;x+=5)box(.2,8,.3,0x44586a,x,4,-30);
+// 屋根の梁と柱
+for(let x=-40;x<=40;x+=20){box(.6,.5,60,0x8899a6,x,8,0);for(const z of[-14,9])box(.8,8,.8,0xffffff,x,4,z,1)}
+sign('星見空港 出発ロビー　HOSHIMI AIRPORT',0,6,29.6,20);
+// チェックイン
+['A','B','C'].forEach((n,i)=>{const x=-28+i*28;for(let k=-1;k<=1;k++){box(3,1.1,1.2,0x2f6f9f,x+k*3.6,.55,16,1);box(.8,.5,.1,0x222222,x+k*3.6,1.4,15.8);box(1,.3,2,0x333333,x+k*3.6+1.8,.15,15)}sign('チェックイン '+n,x,3.6,16,8)});
+// 出発案内板
+['出発　　時刻　行き先　　搭乗口','HS101  10:20  札幌　　　1','HS205  10:45  福岡　　　2','HS330  11:10  那覇　　　3','HS412  11:30  台北　　　4'].forEach((t,i)=>sign(t,0,6.2-i*.75,8,4.8,'#05101a',i?'#ffffff':'#ffd23f'));
+// 保安検査場（仕切りと4つのゲート）
+for(const x of[-32,32])box(36,2.2,.3,0x9ab4c4,x,1.1,0,1);
+for(let x=-14;x<=14;x+=2)if((x+14)%8!==4)box(1.4,1,.3,0x9ab4c4,x,.5,0,1);
+for(let x=-10;x<=10;x+=8){box(.3,2.4,.6,0x555f68,x-.9,1.2,0,1);box(.3,2.4,.6,0x555f68,x+.9,1.2,0,1);box(2.1,.3,.6,0x555f68,x,2.4,0);box(1,.9,3,0x333a40,x+2.6,.45,0,1)}
+sign('保安検査場　Security',0,4,0,12);
+// 売店とカフェ
+function shop(n,x,c){box(10,1.1,1,c,x,.55,-6,1);box(10,4,.4,0xf4efe6,x,2,-2.5,1);for(let i=0;i<24;i++)box(.6,.7,.5,[0xe4572e,0x17bebb,0xffc914,0x76b041][i%4],x-4.2+(i%8)*1.2,1+Math.floor(i/8),-3);sign(n,x,4.5,-6,7,'#7a2e2e','#fff')}
+shop('おみやげ 星屑堂',-35,0x9c6b43);shop('珈琲 滑走路',35,0x4d3b30);
+for(const x of[31,35,39]){box(1.2,.1,1.2,0xffffff,x,.8,-10);box(.2,.8,.2,0x555555,x,.4,-10,1)}
+// 搭乗口
+[-36,-12,12,36].forEach((x,i)=>{sign('搭乗口 '+(i+1),x,4,-24,6);box(2,1.2,.8,0x2f6f9f,x+4,.6,-25,1);
+for(const z of[-17,-20])for(let k=-3;k<=3;k++){box(.8,.15,.8,0x26415c,x+k,.5,z,1);box(.8,.8,.15,0x26415c,x+k,.95,z+.4);box(.15,.5,.15,0x888888,x+k,.25,z)}
+// 飛行機
+const P=new THREE.Group(),w=mat(0xffffff),b=mat([0x1f77b4,0xe4572e,0x2a9d8f,0x7b5ea7][i]);
+const part=(g,m,px,py,pz)=>{const o=new THREE.Mesh(g,m);o.position.set(px,py,pz);P.add(o);return o};
+part(new THREE.CylinderGeometry(2,2,18,20),w,0,3.5,0).rotation.x=Math.PI/2;
+part(new THREE.SphereGeometry(2,20,12),w,0,3.5,9);
+part(new THREE.ConeGeometry(2,5,20),w,0,3.5,-11.5).rotation.x=-Math.PI/2;
+part(new THREE.BoxGeometry(20,.3,3),w,0,3,0);
+for(let k=-7;k<=6;k++)for(const s of[-1.97,1.97])part(new THREE.BoxGeometry(.1,.45,.35),mat(0x16232e),s,4,k);
+part(new THREE.BoxGeometry(2.2,.5,.6),mat(0x16232e),0,4.3,10.6);
+for(const s of[-1,1])part(new THREE.BoxGeometry(.2,1.4,1),b,s*10,3.6,-.6);part(new THREE.BoxGeometry(7,.2,1.8),w,0,4,-11);part(new THREE.BoxGeometry(.3,5,2.5),b,0,6.5,-11);
+for(const s of[-5,5])part(new THREE.CylinderGeometry(.9,.9,3,14),b,s,2,.8).rotation.x=Math.PI/2;
+for(const q of[[0,7],[-2,-1],[2,-1]])part(new THREE.BoxGeometry(.5,2,.9),mat(0x222222),q[0],1,q[1]);
+P.position.set(x,0,-48);S.add(P);box(2.5,2.5,6,0xaab4bc,x,3,-33)});
+// 滑走路と管制塔
+box(400,.05,24,0x383d42,0,-.15,-90);for(let x=-190;x<200;x+=14)box(7,.02,.8,0xffffff,x,-.1,-90);
+add(new THREE.CylinderGeometry(2,3,30,12),mat(0xe8e4dc),75,15,-60);add(new THREE.CylinderGeometry(5,3.5,4,8),mat(0x2b4a63),75,32,-60);
+// 屋根と天井
+box(101,.3,61,0xd8dcdf,0,8.4,0);box(103,.5,63,0x56636d,0,8.8,0);
+const lamp=new THREE.MeshBasicMaterial({color:0xfffaf0,toneMapped:false});
+for(let x=-45;x<=45;x+=10)for(let z=-25;z<=25;z+=10){add(new THREE.BoxGeometry(3.2,.08,1.2),lamp,x,8.2,z)}
+for(let z=-25;z<=25;z+=5)box(100,.12,.12,0xaab2b8,0,8.18,z);
+for(const x of[-30,0,30])for(const z of[-18,4,20]){const l=new THREE.PointLight(0xfff1dc,.22,30,2);l.position.set(x,7,z);S.add(l)}
+// 正面入口
+box(12,4,.5,0xeeeae2,0,6,30);add(new THREE.BoxGeometry(12,4,.1),glass,0,2,30);
+for(let x=-6;x<=6;x+=3)box(.15,4,.2,0x44586a,x,2,30);
+for(const y of[.15,3.2,7.8])box(100,.2,.35,0x44586a,0,y,-30);
+for(const x of[-49.6,49.6])box(.15,.5,60,0x7d6a55,x,.25,0);
+// 空と遠景
+S.background=tex(16,256,(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,'#3f7fd0');s.addColorStop(.5,'#cfe6f7');s.addColorStop(1,'#8b9298');g.fillStyle=s;g.fillRect(0,0,w,h)});
+S.fog=new THREE.Fog(0xcfe0ec,120,480);
+for(let i=0;i<26;i++){const m=add(new THREE.ConeGeometry(30+i*7%25,14+i*11%18,7),mat(0x57766a),-300+i*24,5,-190-i*13%40)}
+// 映り込み用の環境
+const E=new THREE.Scene();E.background=new THREE.Color(0x777c82);
+for(let i=-2;i<=2;i++){const q=new THREE.Mesh(new THREE.BoxGeometry(3,.1,8),lamp);q.position.set(i*6,8,0);E.add(q)}
+const win=new THREE.Mesh(new THREE.BoxGeometry(30,6,.1),new THREE.MeshBasicMaterial({color:0xbfe0ff}));win.position.set(0,3,-15);E.add(win);
+S.environment=new THREE.PMREMGenerator(R).fromScene(E,.03).texture;
+S.traverse(o=>{if(!o.isMesh)return;const y=o.getWorldPosition(new THREE.Vector3()).y;o.receiveShadow=true;o.castShadow=y<7&&!o.material.transparent});
+// 操作
+let yaw=0,pitch=0,drag=null;const keys={},p={x:0,z:26};
+const top_=document.getElementById('top');
+[['入口',0,26,0],['チェックイン',0,21,.9],['保安検査',-2,6,0],['売店',-35,-10,Math.PI],['搭乗口',-12,-13,0],['窓際',8,-27,.3]].forEach(([n,x,z,a])=>{const e=document.createElement('button');e.textContent=n;e.onclick=()=>{p.x=x;p.z=z;yaw=a;pitch=0;e.blur()};top_.appendChild(e)});
+const km={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};
+for(const [ev,v] of[['keydown',1],['keyup',0]])addEventListener(ev,e=>{const k=e.key.toLowerCase();keys[km[k]||k]=v;if(km[k])e.preventDefault()});
+document.querySelectorAll('#pad button').forEach(e=>{const k=e.dataset.k;e.onpointerdown=()=>keys[k]=1;e.onpointerup=e.onpointerleave=e.onpointercancel=()=>keys[k]=0});
+const cv=R.domElement;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+cv.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.004;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY]};
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+const hit=(x,z)=>walls.some(w=>x>w[0]&&x<w[1]&&z>w[2]&&z<w[3]);
+let last=0;
+R.setAnimationLoop(t=>{const d=Math.min((t-last)/1000,.05)*7;last=t;
+const f=(keys.w?1:0)-(keys.s?1:0),r=(keys.d?1:0)-(keys.a?1:0);
+const nx=p.x+(Math.sin(yaw)*f+Math.cos(yaw)*r)*d,nz=p.z+(-Math.cos(yaw)*f+Math.sin(yaw)*r)*d;
+if(!hit(nx,p.z))p.x=nx;if(!hit(p.x,nz))p.z=nz;
+C.position.set(p.x,1.7,p.z);C.rotation.set(-pitch,-yaw,0,'YXZ');R.render(S,C)});
+</script></body></html>
