@@ -67,7 +67,7 @@ function plane(parent,x,y,z,w,d,m){let o=new THREE.Mesh(new THREE.PlaneGeometry(
 function cyl(parent,x,y,z,r1,r2,h,m){let o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,16),m);o.position.set(x,y+h/2,z);o.castShadow=true;parent.add(o);return o;}
 function wall(parent,x,y,z,w,h,d,m){return box(parent,x,y,z,w,h,d,m,true)}
 function addZone(x,z,r,name,terminal,floor){zones.push({x,z,r,name,terminal,floor});}
-function sign(parent,x,y,z,text,w=4){let c=document.createElement('canvas');c.width=512;c.height=128;let ctx=c.getContext('2d');ctx.fillStyle='#102b40';ctx.fillRect(0,0,512,128);ctx.fillStyle='#fff';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillText(text,256,79);let tex=new THREE.CanvasTexture(c);let o=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.25),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));o.position.set(x,y,z);parent.add(o);return o;}
+function sign(parent,x,y,z,text,w=4){let c=document.createElement('canvas');c.width=512;c.height=128;let ctx=c.getContext('2d');ctx.fillStyle='#102b40';ctx.fillRect(0,0,512,128);ctx.fillStyle='#fff';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillText(text,256,79);let tex=new THREE.CanvasTexture(c);const geo=new THREE.PlaneGeometry(w,w*.25);const front=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tex}));front.position.set(x,y,z);parent.add(front);const back=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tex}));back.rotation.y=Math.PI;back.position.set(x,y,z-.015);parent.add(back);return front;}
 function glass(parent,x,y,z,w,h,axis='z'){let o=box(parent,x,y,z,w,h,.12,new THREE.MeshPhysicalMaterial({color:0x9bc7d9,transparent:true,opacity:.22,roughness:.12,metalness:.1,side:THREE.DoubleSide}));if(axis==='x'){o.geometry.dispose();o.geometry=new THREE.BoxGeometry(.12,h,w);}return o;}
 function bench(parent,x,z,wood=false){let m=wood?mat(0x79563b):mat(0x536878,.45,.4);box(parent,x,.48,z,2.2,.12,.65,m,true);for(let dx of [-.85,.85]){box(parent,x+dx,.05,z,.12,.48,.12,mat(0x414b52),true);box(parent,x+dx,.65,z-.24,.12,.45,.12,m,true);}}
 function plant(parent,x,z){cyl(parent,x,.05,z,.28,.32,.55,mat(0x6b5039));colliders.push({x,z,w:.62,d:.62,minY:0,maxY:.65});let crown=new THREE.Mesh(new THREE.SphereGeometry(.75,12,10),mat(0x3e765c));crown.position.set(x,1.35,z);parent.add(crown);}
@@ -352,7 +352,7 @@ function move(dt){
   const len=Math.hypot(f,side);
   if(len){
     f/=len;side/=len;
-    const speed=(keys.ShiftLeft||keys.ShiftRight||running)?5.0:2.5;
+    const speed=(keys.ShiftLeft||keys.ShiftRight||running)?7.0:3.5;
     // Three.js camera forward is local -Z. Keep movement aligned with the
     // direction the player is facing, while ignoring camera pitch.
     const dx=(-Math.sin(player.yaw)*f+Math.cos(player.yaw)*side)*speed*dt;
